@@ -21,5 +21,8 @@
             "name": "dbasalsekolah",
             "username": "postgres"
         }
-    ]
+    ],
+    "json.schemaDownload.trustedDomains": {
+        "https://supabase.com/schemas/": true
+    }
 }
