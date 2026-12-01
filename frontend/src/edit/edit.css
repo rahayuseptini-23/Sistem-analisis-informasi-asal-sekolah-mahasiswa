@@ -1,0 +1,83 @@
+/* =========================================================
+   EDIT MAHASISWA
+   Memakai layout dari daftarmahasiswa.css dan style form dari
+   tambah.css. File ini hanya berisi tambahan khusus halaman edit.
+   Sesuai palet: biru muda (#1D4EE1) dipakai untuk aksi edit.
+========================================================= */
+
+/* Link "Daftar mahasiswa" di breadcrumb */
+.crumb-link {
+  color: var(--mauve);
+  transition: color 0.2s;
+}
+
+.crumb-link:hover {
+  color: var(--pink);
+}
+
+/* Fokus input memakai aksen biru di halaman edit */
+.edit-form .tambah-input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(29, 78, 225, 0.15);
+}
+
+.edit-form .tambah-input.invalid:focus {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px #FBEAEA;
+}
+
+/* Kolom NIM (hanya dibaca) */
+.edit-readonly {
+  color: var(--mauve);
+  background: var(--pink-bg);
+  cursor: not-allowed;
+}
+
+.edit-readonly:focus {
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+.edit-note {
+  margin-top: 6px;
+  color: var(--mauve);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* Tombol simpan (biru muda) */
+.edit-btn-save {
+  color: var(--white);
+  background: var(--blue);
+  border: 1px solid var(--blue);
+}
+
+.edit-btn-save:hover {
+  background: var(--purple);
+  border-color: var(--purple);
+}
+
+.edit-btn-save:active {
+  transform: scale(0.99);
+}
+
+/* Data tidak ditemukan */
+.edit-notfound {
+  max-width: 560px;
+  margin-top: 24px;
+  padding: 24px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.edit-notfound p {
+  margin-bottom: 18px;
+  color: var(--mauve);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.edit-notfound strong {
+  color: var(--purple);
+}
