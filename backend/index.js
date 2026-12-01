@@ -34,6 +34,21 @@ function formatMahasiswa(row) {
   };
 }
 
+// Helper cek apakah id_sekolah valid di tabel `asal_sekolah`
+async function isValidSekolahId(idSekolah) {
+  if (idSekolah === null || idSekolah === undefined || idSekolah === '') {
+    return true;
+  }
+  const { data, error } = await supabase
+    .from('asal_sekolah')
+    .select('id')
+    .eq('id', idSekolah)
+    .maybeSingle();
+
+  if (error) throw error;
+  return Boolean(data);
+}
+
 // 1. Beranda Portal TI C (Root Endpoint)
 app.get('/', (req, res) => {
   res.json({ message: 'API Backend Ruang TI C - Asal Sekolah Mahasiswa is running successfully!' });
@@ -137,9 +152,14 @@ app.get('/api/mahasiswa/:id', async (req, res) => {
 app.post('/api/mahasiswa', async (req, res) => {
   try {
     const { nim, nama_mahasiswa, id_sekolah } = req.body;
+
+    if (!(await isValidSekolahId(id_sekolah))) {
+      return res.status(400).json({ error: 'id_sekolah tidak ditemukan di tabel asal_sekolah' });
+    }
+
     const { data, error } = await supabase
       .from('mahasiswa')
-      .insert([{ nim, nama_mahasiswa, id_sekolah }])
+      .insert([{ nim, nama_mahasiswa, id_sekolah: id_sekolah || null }])
       .select()
       .single();
 
@@ -163,9 +183,14 @@ app.put('/api/mahasiswa/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const { nim, nama_mahasiswa, id_sekolah } = req.body;
+
+    if (!(await isValidSekolahId(id_sekolah))) {
+      return res.status(400).json({ error: 'id_sekolah tidak ditemukan di tabel asal_sekolah' });
+    }
+
     const { data, error } = await supabase
       .from('mahasiswa')
-      .update({ nim, nama_mahasiswa, id_sekolah })
+      .update({ nim, nama_mahasiswa, id_sekolah: id_sekolah || null })
       .eq('id', id)
       .select();
 
@@ -214,7 +239,27 @@ app.delete('/api/mahasiswa/:id', async (req, res) => {
   }
 });
 
-// 8. POST: Tambah Data Asal Sekolah Baru (Tambahan agar Thunder Client tidak 404)
+// 8. GET: Daftar Asal Sekolah (Tambahan agar frontend bisa load data sekolah)
+app.get('/api/asal-sekolah', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('asal_sekolah')
+      .select('*')
+      .order('id', { ascending: true });
+
+    if (error) {
+      console.error(error.message);
+      return res.status(500).json({ error: 'Server Error' });
+    }
+
+    res.json(data || []);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ error: 'Server Error' });
+  }
+});
+
+// 9. POST: Tambah Data Asal Sekolah Baru (Tambahan agar Thunder Client & frontend tidak 404)
 app.post('/api/asal-sekolah', async (req, res) => {
   try {
     const { nama_sekolah, jenis_sekolah, kabupaten } = req.body;
