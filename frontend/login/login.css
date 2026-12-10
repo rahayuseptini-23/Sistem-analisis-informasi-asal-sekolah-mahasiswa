@@ -1,0 +1,206 @@
+
+/* Warna dasar halaman login */
+.login-page {
+  min-height: 100vh;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 70px 24px 40px;
+  background: #FFF5FA;
+  color: #4C1D95;
+  font-family: Inter, Arial, sans-serif;
+}
+
+/* Tombol kembali ke beranda */
+.login-back {
+  position: absolute;
+  top: 28px;
+  left: 6.5%;
+  color: #8B5E9C;
+  font-size: 12px;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.login-back:hover {
+  color: #E11D74;
+}
+
+/* Kontainer form */
+.login-container {
+  width: 100%;
+  max-width: 360px;
+  margin: auto;
+}
+
+/* Ikon gembok */
+.login-icon {
+  width: 42px;
+  height: 42px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #E11D74;
+  background: #FCE7F3;
+  border-radius: 12px;
+}
+
+/* Judul */
+.login-container h1 {
+  margin: 0 0 10px;
+  color: #4C1D95;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.login-description {
+  margin: 0 0 26px;
+  color: #8B5E9C;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* Grup input */
+.form-group {
+  margin-bottom: 18px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 7px;
+  color: #4C1D95;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.form-group label span {
+  color: #E11D74;
+}
+
+/* Input dan ikon */
+.input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-wrapper input {
+  width: 100%;
+  height: 40px;
+  padding: 0 42px 0 12px;
+  color: #4C1D95;
+  background: #FFFFFF;
+  border: 1px solid #F3D7E0;
+  border-radius: 7px;
+  outline: none;
+  font-family: inherit;
+  font-size: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input-wrapper input::placeholder {
+  color: #B99CC8;
+}
+
+.input-wrapper input:focus {
+  border-color: #E11D74;
+  box-shadow: 0 0 0 3px #FCE7F3;
+}
+
+.input-icon {
+  position: absolute;
+  right: 12px;
+  color: #8B5E9C;
+  font-size: 16px;
+  pointer-events: none;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: #8B5E9C;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+/* Tombol masuk */
+.login-button {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: #FFFFFF;
+  background: #E11D74;
+  border: 1px solid #E11D74;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.login-button:hover {
+  background: #4C1D95;
+  border-color: #4C1D95;
+}
+
+.login-button:active {
+  transform: scale(0.99);
+}
+
+/* Tautan di bawah form */
+.login-footer {
+  margin-top: 25px;
+  text-align: center;
+}
+
+.login-footer p {
+  margin: 0 0 10px;
+  color: #B99CC8;
+  font-size: 11px;
+}
+
+.login-footer a {
+  color: #E11D74;
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.login-footer a:hover {
+  color: #4C1D95;
+  text-decoration: underline;
+}
+
+/* Tampilan ponsel */
+@media (max-width: 480px) {
+  .login-page {
+    padding: 80px 22px 35px;
+  }
+
+  .login-back {
+    left: 22px;
+    top: 25px;
+  }
+
+  .login-container {
+    max-width: 100%;
+  }
+
+  .login-container h1 {
+    font-size: 21px;
+  }
+}

@@ -1,0 +1,25 @@
+/* NAVBAR */
+.navbar {
+  background: #fffafd;
+  box-shadow: 0 3px 15px rgba(120, 45, 80, .08);
+}
+
+.navbar__title,
+.navbar__link {
+  color: #793653;
+  font-weight: 600;
+}
+
+.navbar__link:hover {
+  color: #d34f87;
+}
+
+/* FOOTER */
+.footer {
+  background: #793653;
+  color: white;
+}
+
+.footer a {
+  color: #ffe0ec;
+}
