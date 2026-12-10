@@ -1,5 +1,4 @@
 {
-<<<<<<< HEAD
   "name": "sekolah",
   "private": true,
   "version": "0.0.0",
@@ -21,9 +20,5 @@
     "@vitejs/plugin-react": "^6.1.1",
     "oxlint": "^1.81.0",
     "vite": "^8.3.0"
-=======
-  "dependencies": {
-    "@supabase/supabase-js": "^2.120.0"
->>>>>>> a16bfc551a3e0341366f01c514955125496593bf
   }
 }
