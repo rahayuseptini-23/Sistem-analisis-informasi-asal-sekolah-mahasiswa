@@ -1,24 +1,19 @@
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
-require('dotenv').config();
+require('dotenv').config({ path: path.resolve(__dirname, '.env') });
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 const supabase = require('./db');
 
 const app = express();
 const port = process.env.PORT || 3000;
+const distDir = path.resolve(__dirname, '../dist');
+const distIndex = path.join(distDir, 'index.html');
 
 // Middleware
 app.use(cors());
 app.use(express.json());
-
-// Test Koneksi Database Supabase
-(async () => {
-  const { error } = await supabase.from('mahasiswa').select('id').limit(1);
-  if (error) {
-    console.error('Error connecting to Supabase database:', error.message);
-  } else {
-    console.log('Successfully connected to Supabase database!');
-  }
-})();
 
 // Helper untuk merapikan hasil JOIN agar struktur field tetap sama
 function formatMahasiswa(row) {
@@ -49,9 +44,16 @@ async function isValidSekolahId(idSekolah) {
   return Boolean(data);
 }
 
-// 1. Beranda Portal TI C (Root Endpoint)
-app.get('/', (req, res) => {
+// 1. Beranda Portal TI C (Status Endpoint)
+app.get('/api', (req, res) => {
   res.json({ message: 'API Backend Ruang TI C - Asal Sekolah Mahasiswa is running successfully!' });
+});
+
+app.get('/', (req, res, next) => {
+  if (fs.existsSync(distIndex)) {
+    return next();
+  }
+  return res.json({ message: 'API Backend Ruang TI C - Asal Sekolah Mahasiswa is running successfully!' });
 });
 
 // 2. Login Admin (Mengambil data langsung dari tabel `admin` di database)
@@ -284,7 +286,31 @@ app.post('/api/asal-sekolah', async (req, res) => {
   }
 });
 
-// Jalankan Server
-app.listen(port, () => {
-  console.log(`Server Ruang TI C is running on http://localhost:${port}`);
-});
+// Sajikan Frontend build (dist/) jika tersedia agar frontend & backend jalan dari satu server
+if (fs.existsSync(distIndex)) {
+  app.use(express.static(distDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) {
+      return next();
+    }
+    return res.sendFile(distIndex);
+  });
+}
+
+// Jalankan Server saat dijalankan langsung (bukan sebagai serverless module)
+if (require.main === module) {
+  (async () => {
+    const { error } = await supabase.from('mahasiswa').select('id').limit(1);
+    if (error) {
+      console.error('Error connecting to Supabase database:', error.message);
+    } else {
+      console.log('Successfully connected to Supabase database!');
+    }
+  })();
+
+  app.listen(port, () => {
+    console.log(`Server Ruang TI C is running on http://localhost:${port}`);
+  });
+}
+
+module.exports = app;

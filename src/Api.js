@@ -1,47 +1,29 @@
-const API_URL = "https://monoxide-festival-pastor.ngrok-free.dev";
-
-const ngrokHeaders = {
-  "ngrok-skip-browser-warning": "true",
-};
+const API_URL = (import.meta.env?.VITE_API_URL || "").replace(/\/$/, "");
 
 const tunggu = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Helper fetch dengan:
- * 1. Proxy lokal Vite (/api/...) saat mode dev agar bebas kendala CORS preflight,
- *    pemblokiran domain ngrok di browser, maupun ekstensi AdBlock/SafeBrowsing.
- * 2. Fallback otomatis ke URL ngrok langsung + retry bila koneksi sempat putus.
+ * 1. Relative path (/api/...) saat frontend & backend berjalan di origin yang sama
+ *    (baik lewat proxy lokal Vite maupun satu deployment Vercel/Express).
+ * 2. Opsional VITE_API_URL jika frontend dan backend di-host terpisah, + retry 1x.
  */
 async function apiFetch(path, options = {}) {
-  const kandidatUrl = import.meta.env?.DEV
-    ? [path, `${API_URL}${path}`]
-    : [`${API_URL}${path}`];
-
+  const url = API_URL ? `${API_URL}${path}` : path;
   let errorTerakhir = null;
 
-  for (const url of kandidatUrl) {
-    for (let percobaan = 0; percobaan < 2; percobaan++) {
-      try {
-        const response = await fetch(url, {
-          ...options,
-          headers: {
-            ...ngrokHeaders,
-            ...(options.headers || {}),
-          },
-        });
-
-        // Jika proxy Vite belum aktif dan mengembalikan HTML SPA (index.html), lanjut ke URL langsung
-        const contentType = response.headers.get("content-type") || "";
-        if (url.startsWith("/") && contentType.includes("text/html")) {
-          break;
-        }
-
-        return response;
-      } catch (err) {
-        errorTerakhir = err;
-        if (percobaan === 0) {
-          await tunggu(500);
-        }
+  for (let percobaan = 0; percobaan < 2; percobaan++) {
+    try {
+      return await fetch(url, {
+        ...options,
+        headers: {
+          ...(options.headers || {}),
+        },
+      });
+    } catch (err) {
+      errorTerakhir = err;
+      if (percobaan === 0) {
+        await tunggu(500);
       }
     }
   }
@@ -54,9 +36,7 @@ async function apiFetch(path, options = {}) {
 
 // 1. Beranda
 export const getBeranda = async () => {
-  const response = await fetch(`${API_URL}/`, {
-    headers: ngrokHeaders,
-  });
+  const response = await apiFetch("/api");
   if (!response.ok) throw new Error("Gagal mengambil data beranda");
   return await response.json();
 };

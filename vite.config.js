@@ -7,12 +7,8 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'https://monoxide-festival-pastor.ngrok-free.dev',
+        target: 'http://localhost:3000',
         changeOrigin: true,
-        secure: true,
-        headers: {
-          'ngrok-skip-browser-warning': 'true',
-        },
       },
     },
   },
