@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Beranda from "./beranda/beranda";
 import DaftarMahasiswa from "./daftarmahasiswa/daftarmahasiswa";
+import DataMahasiswa from "./datamahasiswa/datamahasiswa";
 import Edit from "./edit/edit";
 import Login from "./login/login";
 import Tambah from "./tambah/tambah";
@@ -13,7 +14,7 @@ function App() {
         <Route path="/" element={<Beranda />} />
 
         <Route path="/daftar-mahasiswa" element={<DaftarMahasiswa />} />
-        <Route path="/data-mahasiswa" element={<DaftarMahasiswa />} />
+        <Route path="/data-mahasiswa" element={<DataMahasiswa />} />
 
         <Route path="/edit-mahasiswa/:nim" element={<Edit />} />
 

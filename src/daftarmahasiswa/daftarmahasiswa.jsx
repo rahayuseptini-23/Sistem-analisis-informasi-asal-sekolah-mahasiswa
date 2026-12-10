@@ -4,10 +4,8 @@ import { Link } from "react-router-dom";
 import * as Api from "../Api.js";
 import "./daftarmahasiswa.css";
 
-// URL Backend
-const API_URL = "https://monoxide-festival-pastor.ngrok-free.dev";
-
-// Fungsi hapus dari Api.js
+// Fungsi API dari Api.js
+const AMBIL_DAFTAR = Api.getDaftarMahasiswa;
 const HAPUS = Api.hapusMahasiswa;
 
 /* ===== Ikon SVG ===== */
@@ -95,14 +93,20 @@ function rapikan(hasil) {
   }
 
   return mentah.map((m) => ({
+    id: m.id,
     nim: String(m.nim ?? m.NIM ?? ""),
     nama: m.nama_mahasiswa ?? m.nama ?? m.name ?? "",
     sekolah:
-      m.asal_sekolah?.nama_sekolah ??
-      m.sekolah?.nama_sekolah ??
-      m.nama_sekolah ??
-      m.asal_sekolah ??
-      m.sekolah ??
+      (m.asal_sekolah?.nama_sekolah ??
+        m.sekolah?.nama_sekolah ??
+        m.nama_sekolah ??
+        m.asal_sekolah ??
+        m.sekolah) ||
+      "-",
+    kabupaten:
+      (m.asal_sekolah?.kabupaten ??
+        m.sekolah?.kabupaten ??
+        m.kabupaten) ||
       "-",
   }));
 }
@@ -123,22 +127,7 @@ function DaftarMahasiswa() {
         setMemuat(true);
         setGalat("");
 
-        const respons = await fetch(`${API_URL}/api/mahasiswa`, {
-          headers: {
-            "ngrok-skip-browser-warning": "true",
-          },
-        });
-
-        const hasil = await respons.json();
-
-        if (!respons.ok) {
-          throw new Error(
-            hasil.message ||
-            hasil.error ||
-            "Gagal mengambil data mahasiswa."
-          );
-        }
-
+        const hasil = await AMBIL_DAFTAR();
         console.log("Respons daftar mahasiswa:", hasil);
 
         if (!batal) {
@@ -175,10 +164,11 @@ function DaftarMahasiswa() {
     }
 
     try {
-      await HAPUS(target.nim);
+      const idTarget = target.id ?? target.nim;
+      await HAPUS(idTarget);
 
       setMahasiswa((daftar) =>
-        daftar.filter((m) => m.nim !== target.nim)
+        daftar.filter((m) => (m.id ?? m.nim) !== idTarget)
       );
 
       setGalat("");
@@ -277,6 +267,7 @@ function DaftarMahasiswa() {
                   <th>NIM</th>
                   <th>Nama</th>
                   <th>Asal Sekolah</th>
+                  <th>Kabupaten</th>
                   <th>Aksi</th>
                 </tr>
               </thead>
@@ -284,7 +275,7 @@ function DaftarMahasiswa() {
               <tbody>
 
                 {mahasiswa.map((m, i) => (
-                  <tr key={m.nim}>
+                  <tr key={m.id ?? m.nim}>
                     <td className="muted">
                       {String(i + 1).padStart(2, "0")}
                     </td>
@@ -301,11 +292,15 @@ function DaftarMahasiswa() {
                       {m.sekolah}
                     </td>
 
+                    <td className="sekolah">
+                      {m.kabupaten}
+                    </td>
+
                     <td>
                       <div className="aksi">
 
                         <Link
-                          to={`/edit-mahasiswa/${m.nim}`}
+                          to={`/edit-mahasiswa/${m.id ?? m.nim}`}
                           className="aksi-btn aksi-edit"
                         >
                           <PencilIcon />
@@ -328,7 +323,7 @@ function DaftarMahasiswa() {
 
                 {memuat && (
                   <tr>
-                    <td colSpan="5" className="kosong">
+                    <td colSpan="6" className="kosong">
                       Memuat data...
                     </td>
                   </tr>
@@ -336,7 +331,7 @@ function DaftarMahasiswa() {
 
                 {!memuat && galat && (
                   <tr>
-                    <td colSpan="5" className="kosong">
+                    <td colSpan="6" className="kosong">
                       {galat}
                     </td>
                   </tr>
@@ -344,7 +339,7 @@ function DaftarMahasiswa() {
 
                 {!memuat && !galat && mahasiswa.length === 0 && (
                   <tr>
-                    <td colSpan="5" className="kosong">
+                    <td colSpan="6" className="kosong">
                       Belum ada data mahasiswa. Tambahkan lewat menu Tambah Mahasiswa.
                     </td>
                   </tr>

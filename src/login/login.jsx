@@ -1,11 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./login.css";
-import { getDaftarMahasiswa } from "../Api.js";
-
-// SEMENTARA: akun uji coba tanpa backend.
-// Ganti dengan autentikasi ke backend sebelum dipakai sungguhan.
-const AKUN_ADMIN = { username: "admin_tic", password: "admin12345" };
+import { getLoginAdmin } from "../Api.js";
 
 function Login() {
   const navigate = useNavigate();
@@ -13,8 +9,9 @@ function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleLogin(e) {
+  async function handleLogin(e) {
     e.preventDefault();
 
     if (!username.trim() || !password) {
@@ -22,16 +19,20 @@ function Login() {
       return;
     }
 
-    if (
-      username.trim() !== AKUN_ADMIN.username ||
-      password !== AKUN_ADMIN.password
-    ) {
-      setError("Username atau password salah.");
-      return;
-    }
-
     setError("");
-    navigate("/daftar-mahasiswa");
+    setIsSubmitting(true);
+
+    try {
+      const result = await getLoginAdmin(username.trim(), password);
+      if (!result.success) {
+        throw new Error(result.message || "Login admin gagal.");
+      }
+      navigate("/daftar-mahasiswa");
+    } catch (err) {
+      setError(err.message || "Login admin gagal.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -117,8 +118,8 @@ function Login() {
 
           {error && <p className="login-error">{error}</p>}
 
-          <button type="submit" className="login-button">
-            <span>→</span> Masuk sebagai Admin
+          <button type="submit" className="login-button" disabled={isSubmitting}>
+            <span>→</span> {isSubmitting ? "Memeriksa..." : "Masuk sebagai Admin"}
           </button>
         </form>
 

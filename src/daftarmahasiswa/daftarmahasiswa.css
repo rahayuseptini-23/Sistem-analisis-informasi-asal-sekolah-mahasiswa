@@ -235,7 +235,7 @@ svg {
 
 .table {
   width: 100%;
-  min-width: 720px;
+  min-width: 780px;
   border-collapse: collapse;
 }
 
@@ -274,22 +274,27 @@ svg {
 
 .table th:nth-child(1),
 .table td:nth-child(1) {
-  width: 8%;
+  width: 6%;
 }
 
 .table th:nth-child(2),
 .table td:nth-child(2) {
-  width: 14%;
+  width: 13%;
 }
 
 .table th:nth-child(3),
 .table td:nth-child(3) {
-  width: 22%;
+  width: 23%;
 }
 
 .table th:nth-child(4),
 .table td:nth-child(4) {
-  width: 32%;
+  width: 24%;
+}
+
+.table th:nth-child(5),
+.table td:nth-child(5) {
+  width: 18%;
 }
 
 .muted {

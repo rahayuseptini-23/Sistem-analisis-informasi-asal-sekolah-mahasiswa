@@ -1,0 +1,352 @@
+/* =========================================================
+   DAFTAR MAHASISWA PUBLIK (/data-mahasiswa)
+   Semua class diawali "publik-" agar tidak bentrok dengan
+   halaman beranda maupun dashboard admin.
+========================================================= */
+
+.publik-page {
+  min-height: 100vh;
+  background: #FFF5FA;
+  color: #4C1D95;
+  font-family: "Inter", Arial, sans-serif;
+}
+
+/* ===== NAVBAR PUBLIK ===== */
+.publik-navbar {
+  min-height: 62px;
+  padding: 10px 4.3%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #FFFFFF;
+  border-bottom: 1px solid #F3D7E0;
+}
+
+.publik-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  color: #4C1D95;
+}
+
+.publik-brand-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: #FFFFFF;
+  background: #E11D74;
+  font-size: 17px;
+}
+
+.publik-brand h2 {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 2px;
+  color: #4C1D95;
+}
+
+.publik-brand p {
+  margin: 0;
+  font-size: 9.5px;
+  color: #8B5E9C;
+}
+
+.publik-nav-menu {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.publik-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #8B5E9C;
+  transition: color 0.2s ease;
+}
+
+.publik-nav-link:hover {
+  color: #E11D74;
+}
+
+.publik-nav-link.active {
+  color: #E11D74;
+  font-weight: 600;
+}
+
+.publik-nav-login {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border: 1px solid #F3D7E0;
+  border-radius: 7px;
+  background: #FFFFFF;
+  color: #4C1D95;
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.publik-nav-login:hover {
+  color: #E11D74;
+  border-color: #E11D74;
+}
+
+/* ===== KONTEN UTAMA ===== */
+.publik-content {
+  padding: 40px 4.3% 64px;
+}
+
+.publik-header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #4C1D95;
+}
+
+.publik-subtitle {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #8B5E9C;
+}
+
+/* ===== BANNER INFORMASI ===== */
+.publik-banner {
+  margin: 22px 0 24px;
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #FCE7F3;
+  border-radius: 8px;
+}
+
+.publik-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11.5px;
+  color: #8B5E9C;
+}
+
+.publik-banner-left svg {
+  color: #E11D74;
+  font-size: 14px;
+}
+
+.publik-banner-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: #E11D74;
+}
+
+/* ===== TABEL PUBLIK ===== */
+.publik-card {
+  border: 1px solid #E11D74;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+.publik-table-scroll {
+  overflow-x: auto;
+}
+
+.publik-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+
+.publik-table th,
+.publik-table td {
+  padding: 0 20px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.publik-table thead tr {
+  background: #FFF5FA;
+  border-bottom: 1px solid #E11D74;
+}
+
+.publik-table thead th {
+  height: 42px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #8B5E9C;
+}
+
+.publik-table tbody tr {
+  background: #FFFFFF;
+  border-bottom: 1px solid #E11D74;
+  transition: background 0.15s ease;
+}
+
+.publik-table tbody tr:hover {
+  background: #FFFBFD;
+}
+
+.publik-table tbody td {
+  height: 46px;
+  font-size: 11.5px;
+}
+
+.publik-table th:nth-child(1),
+.publik-table td:nth-child(1) {
+  width: 7%;
+}
+
+.publik-table th:nth-child(2),
+.publik-table td:nth-child(2) {
+  width: 15%;
+}
+
+.publik-table th:nth-child(3),
+.publik-table td:nth-child(3) {
+  width: 28%;
+}
+
+.publik-table th:nth-child(4),
+.publik-table td:nth-child(4) {
+  width: 30%;
+}
+
+.publik-table th:nth-child(5),
+.publik-table td:nth-child(5) {
+  width: 20%;
+}
+
+.publik-muted {
+  color: #8B5E9C;
+  font-weight: 400;
+}
+
+.publik-nama {
+  color: #4C1D95;
+  font-weight: 600;
+}
+
+.publik-sekolah {
+  color: #4C1D95;
+  font-weight: 400;
+}
+
+.publik-kosong {
+  height: 84px !important;
+  text-align: center !important;
+  color: #8B5E9C;
+}
+
+.publik-retry-btn {
+  margin-left: 10px;
+  padding: 5px 11px;
+  border: 1px solid #E11D74;
+  border-radius: 6px;
+  background: #FFFFFF;
+  color: #E11D74;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.publik-retry-btn:hover {
+  background: #E11D74;
+  color: #FFFFFF;
+}
+
+/* ===== FOOTER PAGINASI ===== */
+.publik-footer {
+  min-height: 46px;
+  padding: 9px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #FFF5FA;
+}
+
+.publik-info-jumlah {
+  font-size: 11px;
+  color: #8B5E9C;
+}
+
+.publik-pagination {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.publik-page-btn {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #8B5E9C;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.publik-page-btn:hover:not(:disabled) {
+  background: #FCE7F3;
+  color: #E11D74;
+}
+
+.publik-page-btn.active {
+  background: #FCE7F3;
+  color: #E11D74;
+  font-weight: 600;
+}
+
+.publik-page-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.publik-divider {
+  margin-top: 36px;
+  border-top: 1px solid #F3D7E0;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 650px) {
+  .publik-navbar {
+    padding: 12px 18px;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .publik-nav-menu {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .publik-content {
+    padding: 26px 18px 44px;
+  }
+
+  .publik-header h1 {
+    font-size: 24px;
+  }
+}

@@ -66,10 +66,12 @@ a {
 
 /* LOGO DAN IDENTITAS */
 
-.brand {
+.navbar .brand {
   display: flex;
   align-items: center;
   gap: 9px;
+  margin-bottom: 0;
+  padding: 0;
   color: var(--purple-dark);
 }
 

@@ -1,18 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-// Namespace import: aplikasi tidak crash walau nama fungsi belum cocok
-import * as Api from "../Api.js";
+import {
+  getAsalSekolah,
+  getDetailMahasiswa,
+  tambahAsalSekolah,
+  updateMahasiswa,
+} from "../Api.js";
 import "../daftarmahasiswa/daftarmahasiswa.css";
 import "../tambah/tambah.css";
 import "./edit.css";
-
-/* =====================================================
-   SESUAIKAN dua nama fungsi ini dengan yang ada di Api.js
-   - AMBIL_DETAIL : mengambil satu mahasiswa berdasarkan NIM
-   - KIRIM_UBAH   : menyimpan perubahan mahasiswa
-===================================================== */
-const AMBIL_DETAIL = Api.getDetailMahasiswa;
-const KIRIM_UBAH = Api.updateMahasiswa;
 
 /* ===== Ikon SVG ===== */
 const Icon = ({ children }) => (
@@ -138,22 +134,21 @@ function KerangkaAdmin({ children }) {
   );
 }
 
-/* Menyamakan bentuk data dari backend */
-function rapikan(hasil) {
-  const m = hasil?.data?.data ?? hasil?.data ?? hasil ?? {};
-  const satu = Array.isArray(m) ? m[0] : m;
-  return {
-    nama: satu?.nama ?? satu?.name ?? "",
-    sekolah: satu?.sekolah ?? satu?.asal_sekolah ?? satu?.asalSekolah ?? "",
-  };
-}
-
 /* ===== Halaman Edit Mahasiswa ===== */
 function Edit() {
-  const { nim } = useParams();
+  const { nim: paramIdOrNim } = useParams();
   const navigate = useNavigate();
 
-  const [form, setForm] = useState({ nama: "", sekolah: "" });
+  const [daftarSekolah, setDaftarSekolah] = useState([]);
+  const [idMahasiswa, setIdMahasiswa] = useState(null);
+  const [form, setForm] = useState({
+    nim: "",
+    nama: "",
+    nama_sekolah: "",
+    jenis_sekolah: "SMA",
+    kabupaten: "",
+  });
+
   const [errors, setErrors] = useState({});
   const [memuat, setMemuat] = useState(true);
   const [galat, setGalat] = useState("");
@@ -163,23 +158,42 @@ function Edit() {
     let batal = false;
 
     async function muat() {
-      if (typeof AMBIL_DETAIL !== "function") {
-        setGalat(
-          "Fungsi untuk mengambil detail mahasiswa belum cocok dengan Api.js. Sesuaikan AMBIL_DETAIL di bagian atas edit.jsx."
-        );
-        setMemuat(false);
-        return;
-      }
-
       try {
-        const hasil = await AMBIL_DETAIL(nim);
-        console.log("Respons detail mahasiswa:", hasil);
-        if (!batal) setForm(rapikan(hasil));
+        setMemuat(true);
+        setGalat("");
+
+        const [detail, sekolahList] = await Promise.all([
+          getDetailMahasiswa(paramIdOrNim),
+          getAsalSekolah().catch(() => []),
+        ]);
+
+        if (batal) return;
+
+        if (Array.isArray(sekolahList)) {
+          setDaftarSekolah(sekolahList);
+        }
+
+        const jenisAwal = (detail.jenis_sekolah || "SMA").trim().toUpperCase();
+
+        setIdMahasiswa(detail.id);
+        setForm({
+          nim: String(detail.nim ?? ""),
+          nama: detail.nama_mahasiswa ?? detail.nama ?? "",
+          nama_sekolah: detail.nama_sekolah ?? "",
+          jenis_sekolah: ["SMA", "SMK", "MA"].includes(jenisAwal)
+            ? jenisAwal
+            : "SMA",
+          kabupaten: detail.kabupaten ?? "",
+        });
       } catch (err) {
-        console.error(err);
-        if (!batal) setGalat("Data mahasiswa tidak ditemukan atau gagal dimuat.");
+        console.error("Error memuat detail mahasiswa:", err);
+        if (!batal) {
+          setGalat("Data mahasiswa tidak ditemukan atau gagal dimuat.");
+        }
       } finally {
-        if (!batal) setMemuat(false);
+        if (!batal) {
+          setMemuat(false);
+        }
       }
     }
 
@@ -187,45 +201,93 @@ function Edit() {
     return () => {
       batal = true;
     };
-  }, [nim]);
+  }, [paramIdOrNim]);
 
   function handleChange(e) {
     const { name, value } = e.target;
     setForm((lama) => ({ ...lama, [name]: value }));
     setErrors((lama) => ({ ...lama, [name]: "" }));
+    setGalat("");
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
 
-    const hasil = {};
-    if (!form.nama.trim()) hasil.nama = "Nama lengkap harus diisi.";
-    if (!form.sekolah.trim()) hasil.sekolah = "Asal sekolah harus diisi.";
-
-    setErrors(hasil);
-    if (Object.keys(hasil).length > 0) return;
-
-    if (typeof KIRIM_UBAH !== "function") {
-      setGalat(
-        "Fungsi untuk menyimpan perubahan belum cocok dengan Api.js. Sesuaikan KIRIM_UBAH di bagian atas edit.jsx."
-      );
-      return;
+    const pesanError = {};
+    if (!form.nama.trim()) {
+      pesanError.nama = "Nama lengkap harus diisi.";
     }
+    if (!form.nama_sekolah.trim()) {
+      pesanError.nama_sekolah = "Asal sekolah harus diisi.";
+    }
+    if (!form.jenis_sekolah) {
+      pesanError.jenis_sekolah = "Jenis sekolah harus dipilih.";
+    }
+    if (!form.kabupaten.trim()) {
+      pesanError.kabupaten = "Kabupaten/kota asal sekolah harus diisi.";
+    }
+
+    setErrors(pesanError);
+    if (Object.keys(pesanError).length > 0) return;
 
     try {
       setMenyimpan(true);
-      await KIRIM_UBAH(nim, {
-        nama: form.nama.trim(),
-        sekolah: form.sekolah.trim(),
+      setGalat("");
+
+      const namaSekolahInput = form.nama_sekolah.trim();
+      const jenisSekolahInput = form.jenis_sekolah.trim();
+      const kabupatenInput = form.kabupaten.trim();
+
+      // Cek apakah kombinasi nama + jenis + kabupaten sudah ada di tabel asal_sekolah
+      const sekolahCocok = daftarSekolah.find(
+        (s) =>
+          (s.nama_sekolah || "").trim().toLowerCase() ===
+            namaSekolahInput.toLowerCase() &&
+          (s.jenis_sekolah || "").trim().toLowerCase() ===
+            jenisSekolahInput.toLowerCase() &&
+          (s.kabupaten || "").trim().toLowerCase() ===
+            kabupatenInput.toLowerCase()
+      );
+
+      let idSekolahFinal = sekolahCocok?.id;
+
+      // Jika belum ada (misal jenis sekolah atau nama sekolah diubah), buat data sekolah baru
+      if (!idSekolahFinal) {
+        const hasilSekolah = await tambahAsalSekolah({
+          nama_sekolah: namaSekolahInput,
+          jenis_sekolah: jenisSekolahInput,
+          kabupaten: kabupatenInput,
+        });
+
+        if (!hasilSekolah?.data?.id) {
+          throw new Error("Gagal menyimpan perubahan data asal sekolah.");
+        }
+        idSekolahFinal = hasilSekolah.data.id;
+      }
+
+      await updateMahasiswa(idMahasiswa, {
+        nim: form.nim.trim(),
+        nama_mahasiswa: form.nama.trim(),
+        id_sekolah: Number(idSekolahFinal),
       });
+
       navigate("/daftar-mahasiswa");
     } catch (err) {
-      console.error(err);
-      setGalat("Perubahan gagal disimpan. Coba lagi.");
+      console.error("Error menyimpan perubahan:", err);
+      setGalat(err.message || "Perubahan gagal disimpan. Coba lagi.");
     } finally {
       setMenyimpan(false);
     }
   }
+
+  // Daftar nama sekolah unik untuk saran autocomplete
+  const namaSekolahUnik = Array.from(
+    new Set(
+      daftarSekolah
+        .map((s) => (s.nama_sekolah || "").trim())
+        .filter(Boolean)
+    )
+  );
 
   if (memuat) {
     return (
@@ -236,7 +298,7 @@ function Edit() {
     );
   }
 
-  if (galat && !form.nama && !form.sekolah) {
+  if (galat && !idMahasiswa) {
     return (
       <KerangkaAdmin>
         <h1>Edit Mahasiswa</h1>
@@ -261,7 +323,11 @@ function Edit() {
       </p>
 
       <div className="tambah-card edit-form">
-        {galat && <p className="tambah-error" style={{ marginBottom: 16 }}>{galat}</p>}
+        {galat && (
+          <p className="tambah-error" style={{ marginBottom: 16 }}>
+            {galat}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="tambah-field">
@@ -270,7 +336,7 @@ function Edit() {
               id="nim"
               type="text"
               className="tambah-input edit-readonly"
-              value={nim}
+              value={form.nim}
               readOnly
               aria-describedby="nim-catatan"
             />
@@ -297,21 +363,70 @@ function Edit() {
           </div>
 
           <div className="tambah-field">
-            <label htmlFor="sekolah">
+            <label htmlFor="nama_sekolah">
               Asal sekolah <span>*</span>
             </label>
             <input
-              id="sekolah"
-              name="sekolah"
+              id="nama_sekolah"
+              name="nama_sekolah"
               type="text"
+              list="opsi-nama-sekolah"
               placeholder="Contoh: SMA Harapan Bangsa"
-              className={`tambah-input ${errors.sekolah ? "invalid" : ""}`}
-              value={form.sekolah}
+              className={`tambah-input ${
+                errors.nama_sekolah ? "invalid" : ""
+              }`}
+              value={form.nama_sekolah}
               onChange={handleChange}
               autoComplete="off"
             />
-            {errors.sekolah && (
-              <p className="tambah-error">{errors.sekolah}</p>
+            <datalist id="opsi-nama-sekolah">
+              {namaSekolahUnik.map((nama) => (
+                <option key={nama} value={nama} />
+              ))}
+            </datalist>
+            {errors.nama_sekolah && (
+              <p className="tambah-error">{errors.nama_sekolah}</p>
+            )}
+          </div>
+
+          <div className="tambah-field">
+            <label htmlFor="jenis_sekolah">
+              Jenis sekolah <span>*</span>
+            </label>
+            <select
+              id="jenis_sekolah"
+              name="jenis_sekolah"
+              className={`tambah-input ${
+                errors.jenis_sekolah ? "invalid" : ""
+              }`}
+              value={form.jenis_sekolah}
+              onChange={handleChange}
+            >
+              <option value="SMA">SMA</option>
+              <option value="SMK">SMK</option>
+              <option value="MA">MA</option>
+            </select>
+            {errors.jenis_sekolah && (
+              <p className="tambah-error">{errors.jenis_sekolah}</p>
+            )}
+          </div>
+
+          <div className="tambah-field">
+            <label htmlFor="kabupaten">
+              Kabupaten / Kota <span>*</span>
+            </label>
+            <input
+              id="kabupaten"
+              name="kabupaten"
+              type="text"
+              placeholder="Contoh: Magelang"
+              className={`tambah-input ${errors.kabupaten ? "invalid" : ""}`}
+              value={form.kabupaten}
+              onChange={handleChange}
+              autoComplete="off"
+            />
+            {errors.kabupaten && (
+              <p className="tambah-error">{errors.kabupaten}</p>
             )}
           </div>
 

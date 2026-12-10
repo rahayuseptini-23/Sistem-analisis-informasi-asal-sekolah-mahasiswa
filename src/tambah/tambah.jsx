@@ -1,12 +1,14 @@
-
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import "./daftarmahasiswa.css";
+import {
+  getAsalSekolah,
+  tambahAsalSekolah,
+  tambahMahasiswa,
+} from "../Api.js";
+import "../daftarmahasiswa/daftarmahasiswa.css";
+import "./tambah.css";
 
-// URL Backend
-const API_URL = "https://monoxide-festival-pastor.ngrok-free.dev";
-
-// ===== Ikon SVG =====
+/* ===== Ikon SVG ===== */
 const Icon = ({ children }) => (
   <svg
     viewBox="0 0 24 24"
@@ -56,21 +58,6 @@ const LogoutIcon = () => (
   </Icon>
 );
 
-const PencilIcon = () => (
-  <Icon>
-    <path d="M12 20h9" />
-    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-  </Icon>
-);
-
-const TrashIcon = () => (
-  <Icon>
-    <path d="M3 6h18" />
-    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-  </Icon>
-);
-
 const HomeIcon = () => (
   <Icon>
     <rect x="3" y="3" width="7" height="7" rx="1" />
@@ -80,126 +67,155 @@ const HomeIcon = () => (
   </Icon>
 );
 
-// ===== Halaman Daftar Mahasiswa =====
-function DaftarMahasiswa() {
-  const [mahasiswa, setMahasiswa] = useState([]);
-  const [memuat, setMemuat] = useState(true);
-  const [galat, setGalat] = useState("");
-  const [target, setTarget] = useState(null);
+const CheckIcon = () => (
+  <Icon>
+    <path d="M20 6 9 17l-5-5" />
+  </Icon>
+);
 
-  // ===== Mengambil data mahasiswa dari backend =====
+/* ===== Halaman Tambah Mahasiswa ===== */
+function Tambah() {
+  const [daftarSekolah, setDaftarSekolah] = useState([]);
+  const [memuatSekolah, setMemuatSekolah] = useState(true);
+
+  const [form, setForm] = useState({
+    nim: "",
+    nama: "",
+    id_sekolah: "",
+    nama_sekolah_baru: "",
+    jenis_sekolah_baru: "SMA",
+    kabupaten_baru: "",
+  });
+
+  const [errors, setErrors] = useState({});
+  const [galat, setGalat] = useState("");
+  const [sukses, setSukses] = useState("");
+  const [menyimpan, setMenyimpan] = useState(false);
+
+  // Mengambil daftar asal sekolah untuk dropdown
   useEffect(() => {
     let batal = false;
 
-    async function muat() {
+    async function muatSekolah() {
       try {
-        setMemuat(true);
-        setGalat("");
+        setMemuatSekolah(true);
+        const hasil = await getAsalSekolah();
 
-        const respons = await fetch(`${API_URL}/api/mahasiswa`, {
-          headers: {
-            "ngrok-skip-browser-warning": "true",
-          },
-        });
-
-        const hasil = await respons.json();
-
-        if (!respons.ok) {
-          throw new Error(
-            hasil.message ||
-            hasil.error ||
-            "Gagal mengambil data mahasiswa."
-          );
-        }
-
-        console.log("Data mahasiswa dari backend:", hasil);
-
-        if (!Array.isArray(hasil)) {
-          throw new Error("Format data mahasiswa tidak sesuai.");
-        }
-
-        if (!batal) {
-          const dataMahasiswa = hasil.map((m) => ({
-            id: m.id,
-            nim: String(m.nim ?? ""),
-            nama: m.nama_mahasiswa ?? "",
-            id_sekolah: m.id_sekolah,
-            sekolah: m.nama_sekolah ?? "-",
-            jenis_sekolah: m.jenis_sekolah ?? "",
-            kabupaten: m.kabupaten ?? "",
-          }));
-
-          setMahasiswa(dataMahasiswa);
+        if (!batal && Array.isArray(hasil)) {
+          // Saring duplikat nama + jenis + kabupaten agar dropdown rapi
+          const unik = [];
+          const kunciTerpakai = new Set();
+          for (const s of hasil) {
+            const kunci = `${(s.nama_sekolah || "").trim().toLowerCase()}|${(s.jenis_sekolah || "").trim().toLowerCase()}|${(s.kabupaten || "").trim().toLowerCase()}`;
+            if (!kunciTerpakai.has(kunci)) {
+              kunciTerpakai.add(kunci);
+              unik.push(s);
+            }
+          }
+          setDaftarSekolah(unik);
         }
       } catch (err) {
-        console.error("Error mengambil mahasiswa:", err);
-
-        if (!batal) {
-          setGalat("Data mahasiswa gagal dimuat: " + err.message);
-        }
+        console.error("Gagal memuat daftar sekolah:", err);
       } finally {
         if (!batal) {
-          setMemuat(false);
+          setMemuatSekolah(false);
         }
       }
     }
 
-    muat();
-
+    muatSekolah();
     return () => {
       batal = true;
     };
   }, []);
 
-  // ===== Menghapus mahasiswa =====
-  const hapus = async () => {
-    if (!target) return;
+  function handleChange(e) {
+    const { name, value } = e.target;
+    setForm((lama) => ({ ...lama, [name]: value }));
+    setErrors((lama) => ({ ...lama, [name]: "" }));
+    setGalat("");
+    setSukses("");
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+
+    const pesanError = {};
+    if (!form.nim.trim()) {
+      pesanError.nim = "NIM harus diisi.";
+    }
+    if (!form.nama.trim()) {
+      pesanError.nama = "Nama lengkap harus diisi.";
+    }
+    if (!form.id_sekolah) {
+      pesanError.id_sekolah = "Pilih asal sekolah terlebih dahulu.";
+    } else if (form.id_sekolah === "__baru__") {
+      if (!form.nama_sekolah_baru.trim()) {
+        pesanError.nama_sekolah_baru = "Nama sekolah baru harus diisi.";
+      }
+      if (!form.kabupaten_baru.trim()) {
+        pesanError.kabupaten_baru = "Kabupaten/kota asal sekolah harus diisi.";
+      }
+    }
+
+    setErrors(pesanError);
+    if (Object.keys(pesanError).length > 0) return;
 
     try {
-      const respons = await fetch(
-        `${API_URL}/api/mahasiswa/${target.id}`,
-        {
-          method: "DELETE",
-          headers: {
-            "ngrok-skip-browser-warning": "true",
-          },
+      setMenyimpan(true);
+      setGalat("");
+      setSukses("");
+
+      let idSekolahFinal = form.id_sekolah;
+
+      // Jika admin memilih tambah sekolah baru, simpan dulu ke /api/asal-sekolah
+      if (form.id_sekolah === "__baru__") {
+        const hasilSekolah = await tambahAsalSekolah({
+          nama_sekolah: form.nama_sekolah_baru.trim(),
+          jenis_sekolah: form.jenis_sekolah_baru,
+          kabupaten: form.kabupaten_baru.trim(),
+        });
+
+        if (!hasilSekolah?.data?.id) {
+          throw new Error("Gagal menyimpan data asal sekolah baru.");
         }
-      );
 
-      const hasil = await respons.json().catch(() => ({}));
-
-      if (!respons.ok) {
-        throw new Error(
-          hasil.message ||
-          hasil.error ||
-          "Gagal menghapus mahasiswa."
-        );
+        idSekolahFinal = hasilSekolah.data.id;
+        setDaftarSekolah((lama) => [...lama, hasilSekolah.data]);
       }
 
-      setMahasiswa((daftar) =>
-        daftar.filter((m) => m.id !== target.id)
-      );
+      // Simpan data mahasiswa ke /api/mahasiswa
+      await tambahMahasiswa({
+        nim: form.nim.trim(),
+        nama_mahasiswa: form.nama.trim(),
+        id_sekolah: Number(idSekolahFinal),
+      });
 
-      setGalat("");
-      setTarget(null);
+      setSukses(`Data mahasiswa ${form.nama.trim()} berhasil ditambahkan.`);
+      setForm({
+        nim: "",
+        nama: "",
+        id_sekolah: "",
+        nama_sekolah_baru: "",
+        jenis_sekolah_baru: "SMA",
+        kabupaten_baru: "",
+      });
     } catch (err) {
-      console.error("Error menghapus mahasiswa:", err);
-      setGalat(err.message);
-      setTarget(null);
+      console.error("Error menambah mahasiswa:", err);
+      setGalat(err.message || "Data mahasiswa gagal disimpan.");
+    } finally {
+      setMenyimpan(false);
     }
-  };
+  }
 
   return (
     <div className="admin">
-
       {/* ===== SIDEBAR ===== */}
       <aside className="sidebar">
-
         <Link to="/" className="brand">
           <div className="brand-icon">
             <CapIcon />
           </div>
-
           <div>
             <h2>Ruang TI C</h2>
             <p>Portal asal sekolah mahasiswa</p>
@@ -209,202 +225,209 @@ function DaftarMahasiswa() {
         <p className="sidebar-label">Ruang admin</p>
 
         <nav className="sidebar-nav">
-
-          <Link
-            to="/daftar-mahasiswa"
-            className="side-link active"
-          >
+          <Link to="/daftar-mahasiswa" className="side-link">
             <UsersIcon />
             Daftar Mahasiswa
           </Link>
 
-          <Link
-            to="/tambah-mahasiswa"
-            className="side-link"
-          >
+          <Link to="/tambah-mahasiswa" className="side-link active">
             <UserPlusIcon />
             Tambah Mahasiswa
           </Link>
 
-          <Link
-            to="/"
-            className="side-link side-logout"
-          >
+          <Link to="/" className="side-link side-logout">
             <LogoutIcon />
             Logout
           </Link>
-
         </nav>
       </aside>
 
       {/* ===== KONTEN ===== */}
       <div className="main">
-
         <header className="topbar">
-
           <div className="breadcrumb">
             <HomeIcon />
             <span>Ruang admin</span>
             <span className="crumb-sep">›</span>
-            <strong>Daftar mahasiswa</strong>
+            <strong>Tambah mahasiswa</strong>
           </div>
 
           <div className="topbar-info">
             <span className="badge">Kelas TI C</span>
-            <span className="year">
-              Tahun akademik 2026/2027
-            </span>
+            <span className="year">Tahun akademik 2026/2027</span>
           </div>
-
         </header>
 
         <main className="content">
-
-          <h1>Daftar Mahasiswa</h1>
-
+          <h1>Tambah Mahasiswa</h1>
           <p className="subtitle">
-            Kelola data asal sekolah mahasiswa kelas TI C.
+            Tambahkan data asal sekolah mahasiswa baru kelas TI C.
           </p>
 
-          <div className="table-wrap">
+          <div className="tambah-card">
+            {sukses && (
+              <div className="tambah-success" role="status">
+                <CheckIcon />
+                <span>{sukses}</span>
+              </div>
+            )}
 
-            <table className="table">
+            {galat && (
+              <p className="tambah-error" style={{ marginBottom: 16 }}>
+                {galat}
+              </p>
+            )}
 
-              <thead>
-                <tr>
-                  <th>No.</th>
-                  <th>NIM</th>
-                  <th>Nama</th>
-                  <th>Asal Sekolah</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
+            <form onSubmit={handleSubmit} noValidate>
+              <div className="tambah-field">
+                <label htmlFor="nim">
+                  NIM <span>*</span>
+                </label>
+                <input
+                  id="nim"
+                  name="nim"
+                  type="text"
+                  placeholder="Contoh: 2401010"
+                  className={`tambah-input ${errors.nim ? "invalid" : ""}`}
+                  value={form.nim}
+                  onChange={handleChange}
+                  autoComplete="off"
+                />
+                {errors.nim && <p className="tambah-error">{errors.nim}</p>}
+              </div>
 
-              <tbody>
+              <div className="tambah-field">
+                <label htmlFor="nama">
+                  Nama lengkap <span>*</span>
+                </label>
+                <input
+                  id="nama"
+                  name="nama"
+                  type="text"
+                  placeholder="Masukkan nama lengkap"
+                  className={`tambah-input ${errors.nama ? "invalid" : ""}`}
+                  value={form.nama}
+                  onChange={handleChange}
+                  autoComplete="off"
+                />
+                {errors.nama && <p className="tambah-error">{errors.nama}</p>}
+              </div>
 
-                {mahasiswa.map((m, i) => (
-                  <tr key={m.id}>
-                    <td className="muted">
-                      {String(i + 1).padStart(2, "0")}
-                    </td>
-
-                    <td className="muted">
-                      {m.nim}
-                    </td>
-
-                    <td className="nama">
-                      {m.nama}
-                    </td>
-
-                    <td className="sekolah">
-                      {m.sekolah}
-                    </td>
-
-                    <td>
-                      <div className="aksi">
-
-                        <Link
-                          to={`/edit-mahasiswa/${m.id}`}
-                          className="aksi-btn aksi-edit"
-                        >
-                          <PencilIcon />
-                          Edit
-                        </Link>
-
-                        <button
-                          type="button"
-                          className="aksi-btn aksi-hapus"
-                          onClick={() => setTarget(m)}
-                        >
-                          <TrashIcon />
-                          Hapus
-                        </button>
-
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-
-                {memuat && (
-                  <tr>
-                    <td colSpan="5" className="kosong">
-                      Memuat data...
-                    </td>
-                  </tr>
+              <div className="tambah-field">
+                <label htmlFor="id_sekolah">
+                  Asal sekolah <span>*</span>
+                </label>
+                <select
+                  id="id_sekolah"
+                  name="id_sekolah"
+                  className={`tambah-input ${errors.id_sekolah ? "invalid" : ""}`}
+                  value={form.id_sekolah}
+                  onChange={handleChange}
+                >
+                  <option value="">
+                    {memuatSekolah
+                      ? "Memuat daftar sekolah..."
+                      : "-- Pilih asal sekolah --"}
+                  </option>
+                  {daftarSekolah.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.nama_sekolah}
+                      {s.kabupaten ? ` (${s.kabupaten})` : ""}
+                    </option>
+                  ))}
+                  <option value="__baru__">+ Tambah sekolah baru...</option>
+                </select>
+                {errors.id_sekolah && (
+                  <p className="tambah-error">{errors.id_sekolah}</p>
                 )}
+              </div>
 
-                {!memuat && galat && (
-                  <tr>
-                    <td colSpan="5" className="kosong">
-                      {galat}
-                    </td>
-                  </tr>
-                )}
+              {form.id_sekolah === "__baru__" && (
+                <>
+                  <div className="tambah-field">
+                    <label htmlFor="nama_sekolah_baru">
+                      Nama sekolah baru <span>*</span>
+                    </label>
+                    <input
+                      id="nama_sekolah_baru"
+                      name="nama_sekolah_baru"
+                      type="text"
+                      placeholder="Contoh: SMA Negeri 1 Magelang"
+                      className={`tambah-input ${
+                        errors.nama_sekolah_baru ? "invalid" : ""
+                      }`}
+                      value={form.nama_sekolah_baru}
+                      onChange={handleChange}
+                      autoComplete="off"
+                    />
+                    {errors.nama_sekolah_baru && (
+                      <p className="tambah-error">{errors.nama_sekolah_baru}</p>
+                    )}
+                  </div>
 
-                {!memuat && !galat && mahasiswa.length === 0 && (
-                  <tr>
-                    <td colSpan="5" className="kosong">
-                      Belum ada data mahasiswa. Tambahkan lewat menu Tambah Mahasiswa.
-                    </td>
-                  </tr>
-                )}
+                  <div className="tambah-field">
+                    <label htmlFor="jenis_sekolah_baru">
+                      Jenis sekolah <span>*</span>
+                    </label>
+                    <select
+                      id="jenis_sekolah_baru"
+                      name="jenis_sekolah_baru"
+                      className="tambah-input"
+                      value={form.jenis_sekolah_baru}
+                      onChange={handleChange}
+                    >
+                      <option value="SMA">SMA</option>
+                      <option value="SMK">SMK</option>
+                      <option value="MA">MA</option>
+                    </select>
+                  </div>
 
-              </tbody>
-            </table>
+                  <div className="tambah-field">
+                    <label htmlFor="kabupaten_baru">
+                      Kabupaten / Kota <span>*</span>
+                    </label>
+                    <input
+                      id="kabupaten_baru"
+                      name="kabupaten_baru"
+                      type="text"
+                      placeholder="Contoh: Magelang"
+                      className={`tambah-input ${
+                        errors.kabupaten_baru ? "invalid" : ""
+                      }`}
+                      value={form.kabupaten_baru}
+                      onChange={handleChange}
+                      autoComplete="off"
+                    />
+                    {errors.kabupaten_baru && (
+                      <p className="tambah-error">{errors.kabupaten_baru}</p>
+                    )}
+                  </div>
+                </>
+              )}
 
+              <div className="tambah-actions">
+                <button
+                  type="submit"
+                  className="tambah-btn tambah-btn-primary"
+                  disabled={menyimpan}
+                >
+                  <UserPlusIcon />
+                  {menyimpan ? "Menyimpan..." : "Simpan Mahasiswa"}
+                </button>
+
+                <Link
+                  to="/daftar-mahasiswa"
+                  className="tambah-btn tambah-btn-outline"
+                >
+                  Kembali ke Daftar
+                </Link>
+              </div>
+            </form>
           </div>
         </main>
       </div>
-
-      {/* ===== DIALOG KONFIRMASI HAPUS ===== */}
-      {target && (
-        <div
-          className="overlay"
-          onClick={() => setTarget(null)}
-          role="presentation"
-        >
-          <div
-            className="dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="judul-hapus"
-            onClick={(e) => e.stopPropagation()}
-          >
-
-            <h2 id="judul-hapus">
-              Hapus mahasiswa?
-            </h2>
-
-            <p>
-              Data <strong>{target.nama}</strong> ({target.nim}) akan dihapus
-              dari daftar.
-            </p>
-
-            <div className="dialog-actions">
-
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() => setTarget(null)}
-              >
-                Batal
-              </button>
-
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={hapus}
-              >
-                Hapus
-              </button>
-
-            </div>
-          </div>
-        </div>
-      )}
-
     </div>
   );
 }
 
-export default DaftarMahasiswa;
+export default Tambah;
