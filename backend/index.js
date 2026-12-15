@@ -8,7 +8,9 @@ const supabase = require('./db');
 
 const app = express();
 const port = process.env.PORT || 3000;
-const distDir = path.resolve(__dirname, '../dist');
+const frontendDistDir = path.resolve(__dirname, '../frontend/dist');
+const rootDistDir = path.resolve(__dirname, '../dist');
+const distDir = fs.existsSync(path.join(frontendDistDir, 'index.html')) ? frontendDistDir : rootDistDir;
 const distIndex = path.join(distDir, 'index.html');
 
 // Middleware
